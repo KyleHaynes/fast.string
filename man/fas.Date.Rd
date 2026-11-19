@@ -17,17 +17,25 @@ fas.Date(
 \code{format} exactly (wrong length/separators/non-digits) or are not a
 real calendar date, become \code{NA}. Numeric \code{NA}, \code{NaN} and infinite
 values become \code{NA}. A \code{Date} is returned as is, and a \code{POSIXct} or
-\code{POSIXlt} date-time is converted with \code{\link[base:as.Date]{base::as.Date()}}.}
+\code{POSIXlt} date-time is converted with \code{\link[base:as.Date]{base::as.Date()}}; neither
+\code{format} nor \code{origin} may be given for those, since there is nothing
+left to parse.}
 
 \item{format}{For character \code{x}: one of the full dates \code{"iso"}
 (YYYY-MM-DD), \code{"compact"} (YYYYMMDD), \code{"dmy"} (DD/MM/YYYY) and
 \code{"ymd_slash"} (YYYY/MM/DD), or one of the partial \code{"y"} (YYYY), \code{"m"}
 (MM), \code{"d"} (DD), \code{"y-m"} (YYYY-MM) and \code{"m-d"} (MM-DD) described
-under \strong{Partial formats}.}
+under \strong{Partial formats}. The separators are part of the format, not
+just the field order: \code{"dmy"} reads \code{"18/06/2024"} and gives \code{NA} for
+\code{"18-06-2024"}. Giving \code{format} for non-character \code{x} is an error
+rather than being ignored, so a format that does not match the data
+shows up as an error on the wrong input type instead of a column of
+\code{NA}.}
 
 \item{origin}{For numeric \code{x}: a named epoch from the table under
 \strong{Epochs} (case-insensitive), or any other day 0 as a \code{Date} or a
-\code{"YYYY-MM-DD"} string.}
+\code{"YYYY-MM-DD"} string. Giving \code{origin} for non-numeric \code{x} is an
+error.}
 
 \item{nthreads}{Positive integer per-call thread cap, or \code{NULL} to use the
 RcppParallel default. \code{1} forces serial execution.}
@@ -95,6 +103,10 @@ zero-offset epoch such as \code{"unix"} keeps integer storage, as
 \examples{
 fas.Date(c("2024-06-18", "not a date", "2023-02-29", NA))   # bad input is NA
 fas.Date("18/06/2024", format = "dmy")
+
+# The separators belong to the format, so a format has to match the data.
+fas.Date("18-06-2024", format = "dmy")  # NA: "dmy" wants slashes
+fas.Date("2024-06-18")                  # the default "iso" reads this
 
 # Partial formats fill the missing fields from 1970-01-01
 fas.Date("2008", format = "y")        # 2008-01-01

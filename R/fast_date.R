@@ -192,15 +192,23 @@ date_parts <-function(x, nthreads = NULL) {
 #'   `format` exactly (wrong length/separators/non-digits) or are not a
 #'   real calendar date, become `NA`. Numeric `NA`, `NaN` and infinite
 #'   values become `NA`. A `Date` is returned as is, and a `POSIXct` or
-#'   `POSIXlt` date-time is converted with [base::as.Date()].
+#'   `POSIXlt` date-time is converted with [base::as.Date()]; neither
+#'   `format` nor `origin` may be given for those, since there is nothing
+#'   left to parse.
 #' @param format For character `x`: one of the full dates `"iso"`
 #'   (YYYY-MM-DD), `"compact"` (YYYYMMDD), `"dmy"` (DD/MM/YYYY) and
 #'   `"ymd_slash"` (YYYY/MM/DD), or one of the partial `"y"` (YYYY), `"m"`
 #'   (MM), `"d"` (DD), `"y-m"` (YYYY-MM) and `"m-d"` (MM-DD) described
-#'   under **Partial formats**.
+#'   under **Partial formats**. The separators are part of the format, not
+#'   just the field order: `"dmy"` reads `"18/06/2024"` and gives `NA` for
+#'   `"18-06-2024"`. Giving `format` for non-character `x` is an error
+#'   rather than being ignored, so a format that does not match the data
+#'   shows up as an error on the wrong input type instead of a column of
+#'   `NA`.
 #' @param origin For numeric `x`: a named epoch from the table under
 #'   **Epochs** (case-insensitive), or any other day 0 as a `Date` or a
-#'   `"YYYY-MM-DD"` string.
+#'   `"YYYY-MM-DD"` string. Giving `origin` for non-numeric `x` is an
+#'   error.
 #' @param nthreads Positive integer per-call thread cap, or `NULL` to use the
 #'   RcppParallel default. `1` forces serial execution.
 #' @return A `Date` vector with the same length and names as `x`.
@@ -209,6 +217,10 @@ date_parts <-function(x, nthreads = NULL) {
 #' @examples
 #' fas.Date(c("2024-06-18", "not a date", "2023-02-29", NA))   # bad input is NA
 #' fas.Date("18/06/2024", format = "dmy")
+#'
+#' # The separators belong to the format, so a format has to match the data.
+#' fas.Date("18-06-2024", format = "dmy")  # NA: "dmy" wants slashes
+#' fas.Date("2024-06-18")                  # the default "iso" reads this
 #'
 #' # Partial formats fill the missing fields from 1970-01-01
 #' fas.Date("2008", format = "y")        # 2008-01-01
@@ -225,8 +237,19 @@ date_parts <-function(x, nthreads = NULL) {
 fas.Date <-function(x, format = c("iso", "compact", "dmy", "ymd_slash",
                                   "y", "m", "d", "y-m", "m-d"),
                     origin = "unix", nthreads = NULL) {
-    if (inherits(x, "Date")) return(x)
-    if (inherits(x, c("POSIXct", "POSIXlt"))) return(base::as.Date(x))
+    if (inherits(x, c("Date", "POSIXct", "POSIXlt"))) {
+        # Neither argument has anything to do on this path, so accepting one
+        # silently would hide the mistake it is a sign of -- usually a
+        # `format` that does not describe the strings the caller thought they
+        # were passing. The character and numeric paths below already reject
+        # the argument that cannot apply to them.
+        if (!missing(format))
+            stop("`format` applies to character `x`; a Date or date-time is already parsed.")
+        if (!missing(origin))
+            stop("`origin` applies to numeric `x`; a Date or date-time is already parsed.")
+        if (inherits(x, "Date")) return(x)
+        return(base::as.Date(x))
+    }
     threads <- .as_nthreads(nthreads)
     if (is.numeric(x)) {
         if (!missing(format))

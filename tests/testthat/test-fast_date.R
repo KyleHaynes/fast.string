@@ -289,6 +289,36 @@ test_that("fas.Date rejects bad origins and arguments meant for the other input 
     expect_identical(fast.string::fas.Date(NA, origin = "excel"), as.Date(NA))
 })
 
+test_that("fas.Date rejects format and origin for an already-parsed Date or date-time", {
+    d <- as.Date("2023-01-03")
+    t <- as.POSIXct("2023-01-03 10:00:00", tz = "UTC")
+    # Silently ignoring these hid the real mistake: a `format` that does not
+    # describe the data. Only the Date path was missing the check.
+    expect_error(fast.string::fas.Date(d, format = "dmy"),
+                 "`format` applies to character")
+    expect_error(fast.string::fas.Date(d, "dmy"), "`format` applies to character")
+    expect_error(fast.string::fas.Date(d, origin = "excel"),
+                 "`origin` applies to numeric")
+    expect_error(fast.string::fas.Date(t, format = "dmy"),
+                 "`format` applies to character")
+    expect_error(fast.string::fas.Date(as.POSIXlt(t), origin = "excel"),
+                 "`origin` applies to numeric")
+    # Without them, the pass-through is unchanged.
+    expect_identical(fast.string::fas.Date(d), d)
+    expect_identical(fast.string::fas.Date(t), as.Date(t))
+    expect_identical(fast.string::fas.Date(as.POSIXlt(t)), as.Date(as.POSIXlt(t)))
+})
+
+test_that("fas.Date formats are strict about separators, not just field order", {
+    # "dmy" is DD/MM/YYYY. An ISO string under it is NA, which is what sent
+    # us looking at the Date path above.
+    expect_identical(fast.string::fas.Date("2023-01-03", format = "dmy"), as.Date(NA))
+    expect_identical(fast.string::fas.Date("18-06-2024", format = "dmy"), as.Date(NA))
+    expect_identical(fast.string::fas.Date("03/01/2023", format = "dmy"),
+                     as.Date("2023-01-03"))
+    expect_identical(fast.string::fas.Date("2023-01-03"), as.Date("2023-01-03"))
+})
+
 test_that("date functions take an nthreads cap", {
     d <- as.Date("2024-06-18") + 0:9
     for (threads in list(NULL, 1L, 2L)) {

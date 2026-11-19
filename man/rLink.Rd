@@ -266,6 +266,16 @@ supply. This package's own comparators are also the fastest to use here:
 they are handed each record's string once, however many pairs the record
 is in, where a function of your own is handed one string per pair.
 
+\strong{Where the functions come from.} Every expression here --- in \code{compare},
+in \code{block_1} and \code{block_2}, and in \code{filter} --- is evaluated where you
+wrote it, so it can name your own functions. The functions of this package
+need no such introduction: a name the call uses which your environment
+cannot see, and this package exports, is taken from the package, so
+\code{fast.string::rLink(compare = list(jaro_winkler(surname)))} is a complete
+call whether or not \code{library(fast.string)} has been run. Only a name that
+is missing is filled in this way, so your own \code{soundex()}, or another
+attached package's, is still the one that is used.
+
 \strong{Columns named differently in the two inputs} are compared by writing
 \code{left | right}: the expression to the left of the \code{|} is evaluated against
 \code{data_1} and the one to the right against \code{data_2}, as \code{cross} is above.
