@@ -1,17 +1,19 @@
 #' Format a Date vector as strings without locale or timezone overhead.
 #'
-#' Converts days since 1970-01-01 to one of nine fixed layouts using pure
+#' Converts days since 1970-01-01 to one of ten fixed layouts using pure
 #' integer calendar arithmetic, so it is faster than [base::format()] on a
 #' `Date` but does not honour the locale or accept arbitrary formats.
 #' Fractional days are floored; `NA`, `NaN` and infinite values give `NA`.
 #'
 #' @param x A `Date` object, a `POSIXct`/`POSIXlt` date-time (converted with
 #'   [base::as.Date()]), or a numeric vector of days since 1970-01-01.
-#' @param format One of nine fixed layouts: the full dates `"iso"`
-#'   (YYYY-MM-DD), `"compact"` (YYYYMMDD), `"dmy"` (DD/MM/YYYY) and
-#'   `"ymd_slash"` (YYYY/MM/DD), or the partial `"y"` (YYYY), `"m"` (MM),
-#'   `"d"` (DD), `"y-m"` (YYYY-MM) and `"m-d"` (MM-DD). Every field is
-#'   zero-padded to a fixed width, so March is always `"03"`.
+#' @param format One of ten fixed layouts: the full dates `"iso"`
+#'   (YYYY-MM-DD), `"compact"` (YYYYMMDD), `"dmy"` (DD/MM/YYYY),
+#'   `"dmy_dash"` (DD-MM-YYYY) and `"ymd_slash"` (YYYY/MM/DD), or the
+#'   partial `"y"` (YYYY), `"m"` (MM), `"d"` (DD), `"y-m"` (YYYY-MM) and
+#'   `"m-d"` (MM-DD). The separator is part of the layout, so `"dmy"` and
+#'   `"dmy_dash"` differ only in punctuation. Every field is zero-padded to
+#'   a fixed width, so March is always `"03"`.
 #' @param nthreads Positive integer per-call thread cap, or `NULL` to use the
 #'   RcppParallel default. `1` forces serial execution.
 #' @return Character vector the same length as `x`, with `names(x)` preserved.
@@ -21,6 +23,7 @@
 #' d <- as.Date(c("2024-06-18", "1999-12-31", NA))
 #' format_date(d)
 #' format_date(d, "dmy")
+#' format_date(d, "dmy_dash")
 #' format_date(d, "compact")
 #'
 #' # Partial layouts are cheap blocking keys: year-month, month-day, year.
@@ -28,8 +31,9 @@
 #' format_date(d, "m-d")
 #' format_date(d, "y")
 #' @export
-format_date <-function(x, format = c("iso", "compact", "dmy", "ymd_slash",
-                                     "y", "m", "d", "y-m", "m-d"),
+format_date <-function(x, format = c("iso", "compact", "dmy", "dmy_dash",
+                                     "ymd_slash", "y", "m", "d", "y-m",
+                                     "m-d"),
                         nthreads = NULL) {
     format <- match.arg(format)
     x <- .as_day_count(x)
@@ -65,8 +69,9 @@ format_date <-function(x, format = c("iso", "compact", "dmy", "ymd_slash",
 #' format_date_parts(month = c(6, 12), day = c(18, 31), format = "m-d")
 #' @export
 format_date_parts <-function(year = 1970L, month = 1L, day = 1L,
-                              format = c("iso", "compact", "dmy", "ymd_slash",
-                                         "y", "m", "d", "y-m", "m-d"),
+                              format = c("iso", "compact", "dmy", "dmy_dash",
+                                         "ymd_slash", "y", "m", "d", "y-m",
+                                         "m-d"),
                               nthreads = NULL) {
     format <- match.arg(format)
     fields <- .date_format_fields[[format]]
@@ -109,13 +114,14 @@ date_parts <-function(x, nthreads = NULL) {
 # layout actually writes (the C++ side fills in the rest from 1970-01-01).
 .date_format_code <- function(format) {
     switch(format, iso = 0L, compact = 1L, dmy = 2L, ymd_slash = 3L,
-           y = 4L, m = 5L, d = 6L, "y-m" = 7L, "m-d" = 8L)
+           y = 4L, m = 5L, d = 6L, "y-m" = 7L, "m-d" = 8L, dmy_dash = 9L)
 }
 
 .date_format_fields <- list(
     iso       = c("year", "month", "day"),
     compact   = c("year", "month", "day"),
     dmy       = c("year", "month", "day"),
+    dmy_dash  = c("year", "month", "day"),
     ymd_slash = c("year", "month", "day"),
     y         = "year",
     m         = "month",
@@ -196,15 +202,16 @@ date_parts <-function(x, nthreads = NULL) {
 #'   `format` nor `origin` may be given for those, since there is nothing
 #'   left to parse.
 #' @param format For character `x`: one of the full dates `"iso"`
-#'   (YYYY-MM-DD), `"compact"` (YYYYMMDD), `"dmy"` (DD/MM/YYYY) and
-#'   `"ymd_slash"` (YYYY/MM/DD), or one of the partial `"y"` (YYYY), `"m"`
-#'   (MM), `"d"` (DD), `"y-m"` (YYYY-MM) and `"m-d"` (MM-DD) described
-#'   under **Partial formats**. The separators are part of the format, not
-#'   just the field order: `"dmy"` reads `"18/06/2024"` and gives `NA` for
-#'   `"18-06-2024"`. Giving `format` for non-character `x` is an error
-#'   rather than being ignored, so a format that does not match the data
-#'   shows up as an error on the wrong input type instead of a column of
-#'   `NA`.
+#'   (YYYY-MM-DD), `"compact"` (YYYYMMDD), `"dmy"` (DD/MM/YYYY),
+#'   `"dmy_dash"` (DD-MM-YYYY) and `"ymd_slash"` (YYYY/MM/DD), or one of
+#'   the partial `"y"` (YYYY), `"m"` (MM), `"d"` (DD), `"y-m"` (YYYY-MM)
+#'   and `"m-d"` (MM-DD) described under **Partial formats**. The
+#'   separators are part of the format, not just the field order:
+#'   `"18/06/2024"` needs `"dmy"` and `"18-06-2024"` needs `"dmy_dash"`,
+#'   and each is `NA` under the other. Giving `format` for non-character
+#'   `x` is an error rather than being ignored, so a format that does not
+#'   match the data shows up as an error on the wrong input type instead of
+#'   a column of `NA`.
 #' @param origin For numeric `x`: a named epoch from the table under
 #'   **Epochs** (case-insensitive), or any other day 0 as a `Date` or a
 #'   `"YYYY-MM-DD"` string. Giving `origin` for non-numeric `x` is an
@@ -219,8 +226,9 @@ date_parts <-function(x, nthreads = NULL) {
 #' fas.Date("18/06/2024", format = "dmy")
 #'
 #' # The separators belong to the format, so a format has to match the data.
-#' fas.Date("18-06-2024", format = "dmy")  # NA: "dmy" wants slashes
-#' fas.Date("2024-06-18")                  # the default "iso" reads this
+#' fas.Date("18-06-2024", format = "dmy")       # NA: "dmy" wants slashes
+#' fas.Date("18-06-2024", format = "dmy_dash")  # this is the dashed one
+#' fas.Date("2024-06-18")                       # the default "iso" reads this
 #'
 #' # Partial formats fill the missing fields from 1970-01-01
 #' fas.Date("2008", format = "y")        # 2008-01-01
@@ -234,8 +242,9 @@ date_parts <-function(x, nthreads = NULL) {
 #' fas.Date(2460000.5, origin = "julian_day")
 #' fas.Date(100, origin = "2000-01-01")
 #' @export
-fas.Date <-function(x, format = c("iso", "compact", "dmy", "ymd_slash",
-                                  "y", "m", "d", "y-m", "m-d"),
+fas.Date <-function(x, format = c("iso", "compact", "dmy", "dmy_dash",
+                                  "ymd_slash", "y", "m", "d", "y-m",
+                                  "m-d"),
                     origin = "unix", nthreads = NULL) {
     if (inherits(x, c("Date", "POSIXct", "POSIXlt"))) {
         # Neither argument has anything to do on this path, so accepting one

@@ -70,7 +70,7 @@ test_that("date_parts returns a data.frame with the right shape", {
 test_that("format_date_parts matches format_date via date_parts round-trip", {
     d <- as.Date(c("1983-01-20", "2024-06-18", "1999-12-31", "2000-02-29"))
     parts <- fast.string::date_parts(d)
-    for (fmt in c("iso", "compact", "dmy", "ymd_slash")) {
+    for (fmt in c("iso", "compact", "dmy", "dmy_dash", "ymd_slash")) {
         expect_identical(
             fast.string::format_date_parts(parts$year, parts$month, parts$day, fmt),
             fast.string::format_date(d, fmt)
@@ -86,6 +86,7 @@ test_that("format_date_parts pads single digits and supports all 4 formats", {
     expect_identical(fast.string::format_date_parts(5, 1, 2, "iso"), "0005-01-02")
     expect_identical(fast.string::format_date_parts(1983, 1, 20, "compact"), "19830120")
     expect_identical(fast.string::format_date_parts(1983, 1, 20, "dmy"), "20/01/1983")
+    expect_identical(fast.string::format_date_parts(1983, 1, 20, "dmy_dash"), "20-01-1983")
     expect_identical(fast.string::format_date_parts(1983, 1, 20, "ymd_slash"), "1983/01/20")
 })
 
@@ -116,9 +117,9 @@ test_that("format_date_parts errors on non-numeric input", {
     expect_error(fast.string::format_date_parts("1983", 1, 20), "numeric vectors")
 })
 
-test_that("fas.Date round-trips with format_date for all 4 formats", {
+test_that("fas.Date round-trips with format_date for all full formats", {
     d <- as.Date(c("1970-01-01", "2024-06-18", "1999-12-31", "2000-02-29"))
-    for (fmt in c("iso", "compact", "dmy", "ymd_slash")) {
+    for (fmt in c("iso", "compact", "dmy", "dmy_dash", "ymd_slash")) {
         strs <- fast.string::format_date(d, fmt)
         expect_identical(fast.string::fas.Date(strs, fmt), d)
     }
@@ -441,4 +442,42 @@ test_that("format_date_parts requires the fields its format writes", {
                  "needs `month`, `day`")
     expect_error(fast.string::format_date_parts(month = 3, format = "m-d"),
                  "needs `day`")
+})
+
+test_that("dmy_dash reads and writes DD-MM-YYYY", {
+    d <- as.Date(c("2024-06-18", "1999-12-31", NA))
+    expect_identical(fast.string::format_date(d, "dmy_dash"),
+                     format(d, "%d-%m-%Y"))
+    expect_identical(fast.string::fas.Date("18-06-2024", format = "dmy_dash"),
+                     as.Date("2024-06-18"))
+    # It is the dashed sibling of "dmy": neither reads the other's separator.
+    expect_identical(fast.string::fas.Date("18/06/2024", format = "dmy_dash"),
+                     as.Date(NA))
+    expect_identical(fast.string::fas.Date("18-06-2024", format = "dmy"),
+                     as.Date(NA))
+    # Fixed-width and calendar-checked, like every other format here.
+    expect_identical(
+        fast.string::fas.Date(c("1-6-2024", "18-06-24", "29-02-2023",
+                                "31-04-2024", NA), format = "dmy_dash"),
+        rep(as.Date(NA), 5))
+    expect_identical(fast.string::fas.Date("29-02-2024", format = "dmy_dash"),
+                     as.Date("2024-02-29"))
+})
+
+test_that("dmy_dash round-trips and threads like the other formats", {
+    set.seed(1)
+    d <- as.Date("1970-01-01") + sample(0:20000, 5000)
+    strs <- fast.string::format_date(d, "dmy_dash")
+    expect_identical(fast.string::fas.Date(strs, "dmy_dash"), d)
+    expect_identical(strs, format(d, "%d-%m-%Y"))
+    # Past the threading threshold, and serial must agree with parallel.
+    big <- rep_len(strs, 3e5)
+    expect_identical(fast.string::fas.Date(big, "dmy_dash"),
+                     as.Date(big, format = "%d-%m-%Y"))
+    expect_identical(fast.string::fas.Date(big, "dmy_dash", nthreads = 1L),
+                     fast.string::fas.Date(big, "dmy_dash", nthreads = 4L))
+    expect_identical(fast.string::format_date(rep_len(d, 3e5), "dmy_dash",
+                                              nthreads = 1L),
+                     fast.string::format_date(rep_len(d, 3e5), "dmy_dash",
+                                              nthreads = 4L))
 })

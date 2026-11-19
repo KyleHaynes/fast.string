@@ -97,6 +97,13 @@ static inline int format_ymd(char* output,
             output[2] = '-';
             write2(output + 3, day);
             return 5;
+        case 9:
+            write2(output, day);
+            output[2] = '-';
+            write2(output + 3, month);
+            output[5] = '-';
+            write4(output + 6, year);
+            return 10;
     }
     return 0;
 }
@@ -379,6 +386,11 @@ static bool parse_date(const char* input,
         case 8:
             valid = length == 5 && input[2] == '-' &&
                 parse2(input, 0, month) && parse2(input, 3, day);
+            break;
+        case 9:
+            valid = length == 10 && input[2] == '-' && input[5] == '-' &&
+                parse2(input, 0, day) && parse2(input, 3, month) &&
+                parse4(input, 6, year);
             break;
     }
     // Impossible dates (2023-02-29, 2024-04-31) are NA, as in base R.

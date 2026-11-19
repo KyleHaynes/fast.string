@@ -6,7 +6,8 @@
 \usage{
 fas.Date(
   x,
-  format = c("iso", "compact", "dmy", "ymd_slash", "y", "m", "d", "y-m", "m-d"),
+  format = c("iso", "compact", "dmy", "dmy_dash", "ymd_slash", "y", "m", "d", "y-m",
+    "m-d"),
   origin = "unix",
   nthreads = NULL
 )
@@ -22,15 +23,16 @@ values become \code{NA}. A \code{Date} is returned as is, and a \code{POSIXct} o
 left to parse.}
 
 \item{format}{For character \code{x}: one of the full dates \code{"iso"}
-(YYYY-MM-DD), \code{"compact"} (YYYYMMDD), \code{"dmy"} (DD/MM/YYYY) and
-\code{"ymd_slash"} (YYYY/MM/DD), or one of the partial \code{"y"} (YYYY), \code{"m"}
-(MM), \code{"d"} (DD), \code{"y-m"} (YYYY-MM) and \code{"m-d"} (MM-DD) described
-under \strong{Partial formats}. The separators are part of the format, not
-just the field order: \code{"dmy"} reads \code{"18/06/2024"} and gives \code{NA} for
-\code{"18-06-2024"}. Giving \code{format} for non-character \code{x} is an error
-rather than being ignored, so a format that does not match the data
-shows up as an error on the wrong input type instead of a column of
-\code{NA}.}
+(YYYY-MM-DD), \code{"compact"} (YYYYMMDD), \code{"dmy"} (DD/MM/YYYY),
+\code{"dmy_dash"} (DD-MM-YYYY) and \code{"ymd_slash"} (YYYY/MM/DD), or one of
+the partial \code{"y"} (YYYY), \code{"m"} (MM), \code{"d"} (DD), \code{"y-m"} (YYYY-MM)
+and \code{"m-d"} (MM-DD) described under \strong{Partial formats}. The
+separators are part of the format, not just the field order:
+\code{"18/06/2024"} needs \code{"dmy"} and \code{"18-06-2024"} needs \code{"dmy_dash"},
+and each is \code{NA} under the other. Giving \code{format} for non-character
+\code{x} is an error rather than being ignored, so a format that does not
+match the data shows up as an error on the wrong input type instead of
+a column of \code{NA}.}
 
 \item{origin}{For numeric \code{x}: a named epoch from the table under
 \strong{Epochs} (case-insensitive), or any other day 0 as a \code{Date} or a
@@ -105,8 +107,9 @@ fas.Date(c("2024-06-18", "not a date", "2023-02-29", NA))   # bad input is NA
 fas.Date("18/06/2024", format = "dmy")
 
 # The separators belong to the format, so a format has to match the data.
-fas.Date("18-06-2024", format = "dmy")  # NA: "dmy" wants slashes
-fas.Date("2024-06-18")                  # the default "iso" reads this
+fas.Date("18-06-2024", format = "dmy")       # NA: "dmy" wants slashes
+fas.Date("18-06-2024", format = "dmy_dash")  # this is the dashed one
+fas.Date("2024-06-18")                       # the default "iso" reads this
 
 # Partial formats fill the missing fields from 1970-01-01
 fas.Date("2008", format = "y")        # 2008-01-01

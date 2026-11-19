@@ -683,14 +683,15 @@ fhash("abc", "xxh64")
 ### `format_date()`
 
 ```r
-format_date(x, format = c("iso", "compact", "dmy", "ymd_slash"),
+format_date(x, format = c("iso", "compact", "dmy", "dmy_dash",
+                          "ymd_slash", "y", "m", "d", "y-m", "m-d"),
             nthreads = NULL)
 ```
 
 | Argument | Description |
 |---|---|
 | `x` | A `Date` object or numeric vector of days since 1970-01-01. |
-| `format` | `"iso"` (`YYYY-MM-DD`), `"compact"` (`YYYYMMDD`), `"dmy"` (`DD/MM/YYYY`), or `"ymd_slash"` (`YYYY/MM/DD`). |
+| `format` | A full date -- `"iso"` (`YYYY-MM-DD`), `"compact"` (`YYYYMMDD`), `"dmy"` (`DD/MM/YYYY`), `"dmy_dash"` (`DD-MM-YYYY`) or `"ymd_slash"` (`YYYY/MM/DD`) -- or a partial `"y"` (`YYYY`), `"m"` (`MM`), `"d"` (`DD`), `"y-m"` (`YYYY-MM`) or `"m-d"` (`MM-DD`). The separator is part of the layout. |
 | `nthreads` | Positive integer per-call thread cap, or `NULL` for the RcppParallel default; `1` forces serial execution. |
 
 **Returns:** character vector the same length as `x`.
@@ -706,7 +707,8 @@ Pure string-building (zero-padding plus punctuation, no calendar math, no
 
 ```r
 format_date_parts(year, month, day,
-                  format = c("iso", "compact", "dmy", "ymd_slash"),
+                  format = c("iso", "compact", "dmy", "dmy_dash",
+                             "ymd_slash", "y", "m", "d", "y-m", "m-d"),
                   nthreads = NULL)
 ```
 
@@ -748,14 +750,15 @@ Numeric `x` is read as counts from a standard epoch (Excel, SAS/Stata,
 SPSS, MATLAB, Julian days, ...); see `?fas.Date` for the table.
 
 ```r
-fas.Date(x, format = c("iso", "compact", "dmy", "ymd_slash"),
+fas.Date(x, format = c("iso", "compact", "dmy", "dmy_dash",
+                       "ymd_slash", "y", "m", "d", "y-m", "m-d"),
          origin = "unix", nthreads = NULL)
 ```
 
 | Argument | Description |
 |---|---|
 | `x` | Character vector, or numeric counts from `origin`. Character elements that don't match `format` exactly (wrong length/separators/non-digits) or are not a real calendar date become `NA`. A `Date` is returned as is; a date-time is converted with `base::as.Date()`. |
-| `format` | Same four options as `format_date()`; `x` must be in exactly this one format. |
+| `format` | The same layouts as `format_date()`; `x` must be in exactly this one format, separators included, or it is `NA`. Giving `format` for a non-character `x` is an error. |
 | `origin` | For numeric `x`: a named epoch (`"unix"`, `"excel"`, `"sas"`, ...) or a day 0 as a `Date` or `"YYYY-MM-DD"` string. |
 | `nthreads` | Positive integer per-call thread cap, or `NULL` for the RcppParallel default; `1` forces serial execution. |
 

@@ -8,7 +8,8 @@ format_date_parts(
   year = 1970L,
   month = 1L,
   day = 1L,
-  format = c("iso", "compact", "dmy", "ymd_slash", "y", "m", "d", "y-m", "m-d"),
+  format = c("iso", "compact", "dmy", "dmy_dash", "ymd_slash", "y", "m", "d", "y-m",
+    "m-d"),
   nthreads = NULL
 )
 }
@@ -21,11 +22,13 @@ formatted as given, as long as they fit the field width. A partial
 \code{format} only reads, recycles and checks the fields it writes, so
 those are the only ones that have to be supplied.}
 
-\item{format}{One of nine fixed layouts: the full dates \code{"iso"}
-(YYYY-MM-DD), \code{"compact"} (YYYYMMDD), \code{"dmy"} (DD/MM/YYYY) and
-\code{"ymd_slash"} (YYYY/MM/DD), or the partial \code{"y"} (YYYY), \code{"m"} (MM),
-\code{"d"} (DD), \code{"y-m"} (YYYY-MM) and \code{"m-d"} (MM-DD). Every field is
-zero-padded to a fixed width, so March is always \code{"03"}.}
+\item{format}{One of ten fixed layouts: the full dates \code{"iso"}
+(YYYY-MM-DD), \code{"compact"} (YYYYMMDD), \code{"dmy"} (DD/MM/YYYY),
+\code{"dmy_dash"} (DD-MM-YYYY) and \code{"ymd_slash"} (YYYY/MM/DD), or the
+partial \code{"y"} (YYYY), \code{"m"} (MM), \code{"d"} (DD), \code{"y-m"} (YYYY-MM) and
+\code{"m-d"} (MM-DD). The separator is part of the layout, so \code{"dmy"} and
+\code{"dmy_dash"} differ only in punctuation. Every field is zero-padded to
+a fixed width, so March is always \code{"03"}.}
 
 \item{nthreads}{Positive integer per-call thread cap, or \code{NULL} to use the
 RcppParallel default. \code{1} forces serial execution.}
